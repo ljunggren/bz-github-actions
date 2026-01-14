@@ -1,0 +1,94 @@
+name: Boozang Test Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 'Test ID to run'
+        required: true
+        default: ''
+      workers:
+        description: 'Number of worker nodes'
+        required: false
+        default: '1'
+      filter:
+        description: 'Filter tag'
+        required: false
+        default: ''
+      exemode:
+        description: 'Execution mode'
+        required: false
+        default: ''
+      base_url:
+        description: 'Base URL'
+        required: false
+        default: 'https://staging-bh.boozang.com'
+      token:
+        description: 'Authorization Token'
+        required: false
+        default: '476599f569bae30b24bfd3a7b6c450d2'
+      env:
+        description: 'Environment ID'
+        required: false
+        default: '0'
+      project:
+        description: 'Project ID'
+        required: false
+        default: '6515cd7f81bcda470a5ef8db'
+      group:
+        description: 'Group ID'
+        required: false
+        default: ''
+      scope:
+        description: 'Scope'
+        required: false
+        default: ''
+      parameter:
+        description: 'Parameter'
+        required: false
+        default: ''
+      schedule:
+        description: 'Schedule'
+        required: false
+        default: ''
+
+jobs:
+  boozang-pipeline:
+    runs-on: ubuntu-latest
+    
+    env:
+      # Map inputs to environment variables for the script
+      TEST: ${{ github.event.inputs.test }}
+      WORKERS: ${{ github.event.inputs.workers || '1' }}
+      FILTER: ${{ github.event.inputs.filter }}
+      EXEMODE: ${{ github.event.inputs.exemode }}
+      BASE: ${{ github.event.inputs.base_url || 'https://staging-bh.boozang.com' }}
+      TOKEN: ${{ github.event.inputs.token || '476599f569bae30b24bfd3a7b6c450d2' }}
+      ENV: ${{ github.event.inputs.env || '0' }}
+      PROJECT: ${{ github.event.inputs.project || '6515cd7f81bcda470a5ef8db' }}
+      GROUP: ${{ github.event.inputs.group }}
+      SCOPE: ${{ github.event.inputs.scope }}
+      PARAMETER: ${{ github.event.inputs.parameter }}
+      SCHEDULE: ${{ github.event.inputs.schedule }}
+      NUMBER: ${{ github.run_number }}
+      BRANCH: ${{ github.ref_name }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: "Run Boozang Tests"
+        run: |
+          chmod +x run-bz.sh
+          ./run-bz.sh
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boozang-report-${{ github.run_number }}
+          path: reports/
